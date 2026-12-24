@@ -1,0 +1,433 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Merry Christmas ❤️</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  overflow: hidden;
+  background: radial-gradient(ellipse at center, #171329 0%, #05040d 75%);
+  color: white;
+  font-family: Georgia, serif;
+  height: 100vh;
+}
+
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#message {
+  position: fixed;
+  top: 8%;
+  width: 100%;
+  text-align: center;
+  z-index: 5;
+  padding: 10px;
+  animation: appear 3s ease forwards;
+}
+
+h1 {
+  color: #ffe6a0;
+  font-size: clamp(27px, 6vw, 52px);
+  text-shadow: 0 0 12px #ffca55, 0 0 35px #ff9e20;
+  letter-spacing: 3px;
+}
+
+.subtitle {
+  color: #fff1c9;
+  font-size: clamp(14px, 3vw, 19px);
+  margin-top: 14px;
+  text-shadow: 0 0 12px #ffc45e;
+}
+
+#signature {
+  position: fixed;
+  bottom: 8%;
+  width: 100%;
+  text-align: center;
+  color: #ffe5a0;
+  font-size: 21px;
+  letter-spacing: 2px;
+  text-shadow: 0 0 15px gold;
+  z-index: 5;
+}
+
+#musicBtn {
+  position: fixed;
+  z-index: 10;
+  top: 20px;
+  right: 18px;
+  padding: 11px 17px;
+  color: #fff2c2;
+  background: rgba(255,190,65,.13);
+  border: 1px solid #e7bd65;
+  border-radius: 30px;
+  cursor: pointer;
+}
+
+#hint {
+  position: fixed;
+  bottom: 3%;
+  width: 100%;
+  text-align: center;
+  font-size: 11px;
+  color: #cbbd9a;
+  z-index: 5;
+}
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(-15px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="sky"></canvas>
+
+<div id="message">
+  <h1>MERRY CHRISTMAS ✨</h1>
+  <div class="subtitle">
+    May your wishes come true ❤️
+  </div>
+</div>
+
+<div id="signature">From：XY ❤️</div>
+
+<button id="musicBtn">🎵 Play Music</button>
+<div id="hint">✨ A little Christmas magic, just for you ✨</div>
+
+<script>
+const canvas = document.getElementById("sky");
+const ctx = canvas.getContext("2d");
+
+let w, h;
+let particles = [];
+let snow = [];
+let treePoints = [];
+let started = false;
+let treeMode = false;
+let audioCtx = null;
+let musicTimer = null;
+let noteIndex = 0;
+
+function resize() {
+  w = canvas.width = window.innerWidth;
+  h = canvas.height = window.innerHeight;
+  makeTree();
+}
+
+window.addEventListener("resize", resize);
+
+function makeTree() {
+  treePoints = [];
+
+  const cx = w / 2;
+  const top = h * 0.27;
+  const height = h * 0.43;
+  const width = Math.min(w * 0.48, 230);
+
+  for (let i = 0; i < 1000; i++) {
+    const y = Math.random();
+    const py = top + y * height;
+    const halfWidth = y * width;
+    const x = cx + (Math.random() * 2 - 1) * halfWidth;
+
+    treePoints.push({
+      x,
+      y: py,
+      size: Math.random() * 2.5 + 0.6,
+      gold: Math.random() > 0.5
+    });
+  }
+
+  // Tree trunk
+  for (let i = 0; i < 65; i++) {
+    treePoints.push({
+      x: cx + (Math.random() - 0.5) * 30,
+      y: top + height + Math.random() * 45,
+      size: 2,
+      gold: true
+    });
+  }
+}
+
+function createParticle(x, y, color, vx, vy, life) {
+  particles.push({
+    x, y, color, vx, vy,
+    life,
+    maxLife: life,
+    size: Math.random() * 2.4 + 1,
+    target: null
+  });
+}
+
+function firework() {
+  const x = Math.random() * w;
+  const y = h * (0.15 + Math.random() * 0.4);
+  const colors = ["#ffd700", "#fff1ad", "#ffb52e", "#fff8df"];
+
+  for (let i = 0; i < 90; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 4 + 1;
+
+    createParticle(
+      x, y,
+      colors[Math.floor(Math.random() * colors.length)],
+      Math.cos(angle) * speed,
+      Math.sin(angle) * speed,
+      65 + Math.random() * 35
+    );
+  }
+}
+
+function launchTree() {
+  treeMode = true;
+
+  treePoints.forEach(point => {
+    const p = {
+      x: Math.random() * w,
+      y: Math.random() * h,
+      color: point.gold ? "#ffd86b" : "#fff3c4",
+      vx: 0,
+      vy: 0,
+      life: 999999,
+      maxLife: 999999,
+      size: point.size,
+      target: point
+    };
+
+    particles.push(p);
+  });
+
+  // Star at the top
+  const star = document.createElement("div");
+}
+
+function drawStar(x, y, r) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = "#fff3a0";
+  ctx.shadowBlur = 30;
+  ctx.shadowColor = "gold";
+  ctx.beginPath();
+
+  for (let i = 0; i < 10; i++) {
+    const radius = i % 2 === 0 ? r : r * 0.4;
+    const angle = i * Math.PI / 5 - Math.PI / 2;
+    const px = Math.cos(angle) * radius;
+    const py = Math.sin(angle) * radius;
+
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function createSnow() {
+  for (let i = 0; i < 100; i++) {
+    snow.push({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      speed: Math.random() * 1.2 + 0.3,
+      size: Math.random() * 2.5 + 0.5
+    });
+  }
+}
+
+function animate() {
+  ctx.fillStyle = "rgba(5,4,13,0.22)";
+  ctx.fillRect(0, 0, w, h);
+
+  // Snow
+  ctx.fillStyle = "rgba(255,255,255,0.75)";
+
+  snow.forEach(s => {
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+    ctx.fill();
+
+    s.y += s.speed;
+    s.x += Math.sin(s.y * 0.01) * 0.4;
+
+    if (s.y > h) {
+      s.y = 0;
+      s.x = Math.random() * w;
+    }
+  });
+
+  // Firework and tree particles
+  particles.forEach((p, index) => {
+    if (p.target) {
+      p.x += (p.target.x - p.x) * 0.035;
+      p.y += (p.target.y - p.y) * 0.035;
+
+      p.x += Math.sin(Date.now() * 0.002 + index) * 0.15;
+    } else {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.025;
+      p.vx *= 0.99;
+      p.vy *= 0.99;
+      p.life--;
+    }
+
+    const alpha = p.target
+      ? 0.65 + Math.sin(Date.now() * 0.004 + index) * 0.3
+      : Math.max(0, p.life / p.maxLife);
+
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = p.color;
+    ctx.shadowBlur = p.target ? 12 : 10;
+    ctx.shadowColor = p.color;
+
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (!p.target && p.life <= 0) {
+      particles.splice(index, 1);
+    }
+  });
+
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 0;
+
+  // Glowing star on top of Christmas tree
+  if (treeMode) {
+    const topY = h * 0.27;
+    drawStar(w / 2, topY - 10, 17);
+
+    // Glowing ornaments
+    const t = Date.now() * 0.003;
+    ctx.fillStyle = "#ffdb76";
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = "gold";
+
+    for (let i = 0; i < 9; i++) {
+      const y = h * 0.3 + i * h * 0.042;
+      const spread = (y - h * 0.27) * 0.48;
+
+      const x = w / 2 + Math.sin(t + i * 2) * spread;
+
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  requestAnimationFrame(animate);
+}
+
+// Original Christmas-style melody using Web Audio
+const melody = [
+  523.25, 523.25, 523.25, 523.25,
+  523.25, 523.25, 523.25, 659.25,
+  392.00, 440.00, 523.25, 587.33,
+  587.33, 587.33, 587.33, 587.33,
+  523.25, 523.25, 523.25, 523.25,
+  523.25, 440.00, 440.00, 523.25,
+  440.00, 659.25
+];
+
+function playNote(freq) {
+  if (!audioCtx) return;
+
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+
+  osc.type = "sine";
+  osc.frequency.value = freq;
+
+  gain.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(
+    0.07, audioCtx.currentTime + 0.04
+  );
+  gain.gain.exponentialRampToValueAtTime(
+    0.0001, audioCtx.currentTime + 0.45
+  );
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.5);
+}
+
+async function toggleMusic() {
+  const btn = document.getElementById("musicBtn");
+
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+
+  if (audioCtx.state === "suspended") {
+    await audioCtx.resume();
+  }
+
+  if (musicTimer) {
+    clearInterval(musicTimer);
+    musicTimer = null;
+    btn.textContent = "🎵 Play Music";
+    return;
+  }
+
+  btn.textContent = "🔊 Music On";
+
+  musicTimer = setInterval(() => {
+    playNote(melody[noteIndex % melody.length]);
+    noteIndex++;
+  }, 480);
+}
+
+document.getElementById("musicBtn")
+  .addEventListener("click", toggleMusic);
+
+// Start animation
+resize();
+createSnow();
+animate();
+
+// First fireworks
+let fireworks = 0;
+
+const fireworksTimer = setInterval(() => {
+  firework();
+  fireworks++;
+
+  if (fireworks >= 6) {
+    clearInterval(fireworksTimer);
+
+    setTimeout(() => {
+      launchTree();
+    }, 700);
+  }
+}, 650);
+
+// Click anywhere for extra fireworks
+document.addEventListener("click", event => {
+  if (event.target.id !== "musicBtn") {
+    for (let i = 0; i < 2; i++) firework();
+  }
+});
+</script>
+
+</body>
+</html>
